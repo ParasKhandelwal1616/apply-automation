@@ -3,12 +3,27 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from apply_bot.config import Profile
 from apply_bot.linkedin.messenger import (
     build_referral_message,
     clean_company,
     load_sent_profile_urls,
     normalize_profile_url,
 )
+
+
+def test_build_referral_message_uses_profile():
+    profile = Profile(
+        full_name="Paras Khandelwal",
+        batch="2027",
+        graduation_year="2027",
+        skills=["React and Next.js frontend", "Node.js, Express, TypeScript"],
+    )
+    msg = build_referral_message("Alice", "Google", profile=profile)
+    assert "I'm Paras" in msg
+    assert "2027" in msg
+    assert "Sumanth" not in msg
+    assert len(msg) <= 300
 
 
 def test_build_referral_message_with_company():

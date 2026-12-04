@@ -65,8 +65,14 @@ def test_attach_fails_without_input_or_chip(tmp_path):
 
 
 def test_project_resume_is_the_final_resume():
+    from apply_bot.config import try_load_profile
+
     root = Path(__file__).resolve().parents[1]
-    final = Path("C:/Users/suman/Downloads/sumanth_ponugupati.pdf")  # updated resume, 17 Oct 2026
-    if not final.exists():
+    profile = try_load_profile()
+    if not profile or not profile.resume_path:
+        pytest.skip("no local profile resume")
+    source = Path(profile.resume_path).expanduser()
+    copied = root / "data" / "resume.pdf"
+    if not source.exists() or not copied.exists():
         pytest.skip("source resume not on this machine")
-    assert (root / "data" / "resume.pdf").read_bytes() == final.read_bytes()
+    assert copied.read_bytes() == source.read_bytes()

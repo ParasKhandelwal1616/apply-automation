@@ -36,7 +36,7 @@ def test_undated_and_disabled():
 def test_settings_window_24h():
     settings = load_settings()
     assert settings.max_post_age_hours == 336  # 14-day window
-    assert "SDE Premium Referrals" in settings.channel_title
+    assert "SDE Premium Group" in settings.channel_title
 
 
 def test_channel_title_variants():

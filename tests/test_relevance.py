@@ -184,7 +184,7 @@ def test_sdet_skipped(settings):
 
 
 def _fit_profile() -> Profile:
-    return Profile(full_name="Sumanth", batch="2026")
+    return Profile(full_name="Applicant", batch="2027")
 
 
 def test_remote_role_that_fits_is_relevant(settings):
@@ -192,22 +192,22 @@ def test_remote_role_that_fits_is_relevant(settings):
         role="Backend Engineer",
         location="Remote",
         stipend="50000/month",
-        raw_text="Backend Engineer Remote Python FastAPI stipend 50000/month batch 2026",
-        batch_raw="2026",
-        batch_includes_2027=False,
+        raw_text="Backend Engineer Remote Python FastAPI stipend 50000/month batch 2027",
+        batch_raw="2027",
+        batch_includes_2027=True,
     )
     ok, reason = is_relevant(post, settings, already_applied=False, profile=_fit_profile())
     assert ok is True, reason
 
 
-def test_pay_at_or_below_40000_skipped(settings):
+def test_pay_at_or_below_floor_skipped(settings):
     post = _post(
         role="Backend Engineer",
         location="Bengaluru",
-        stipend="30000/month",
-        raw_text="Backend Engineer Bengaluru Python FastAPI stipend 30000/month full time batch 2026",
-        batch_raw="2026",
-        batch_includes_2027=False,
+        stipend="10000/month",
+        raw_text="Backend Engineer Bengaluru Python FastAPI stipend 10000/month full time batch 2027",
+        batch_raw="2027",
+        batch_includes_2027=True,
     )
     ok, reason = is_relevant(post, settings, already_applied=False, profile=_fit_profile())
     assert ok is False

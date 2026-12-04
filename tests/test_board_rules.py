@@ -137,7 +137,7 @@ def test_settings_yaml_board_defaults():
     assert s.naukri_profile_touch is False
     assert {"bengaluru", "hyderabad", "chennai"}.issubset(set(s.board_cities))
     assert set(s.board_cities) >= {"bengaluru", "hyderabad", "chennai", "gurugram", "mumbai", "pune", "noida"}
-    assert "agentic ai engineer" in s.board_queries
+    assert "sde intern" in s.board_queries
     assert load_profile().naukri_headline
 
 

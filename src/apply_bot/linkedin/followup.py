@@ -22,7 +22,7 @@ from typing import Any
 
 from playwright.sync_api import Page
 
-from apply_bot.config import Settings
+from apply_bot.config import Profile, Settings, try_load_profile
 from apply_bot.linkedin.messenger import (
     _click_send,
     _fill_message_box,
@@ -32,9 +32,14 @@ from apply_bot.linkedin.messenger import (
     should_stop,
 )
 
-SELF_TOKENS = {"sumanth", "ponugupati"}
-PORTFOLIO = "https://sumanth3036.github.io/my-portfolio/"
 FOLLOWUP_DAILY_KEY_SUFFIX = "_followup"
+
+
+def _self_tokens() -> set[str]:
+    profile = try_load_profile()
+    if not profile or not profile.full_name:
+        return set()
+    return {t.lower() for t in profile.full_name.split() if t}
 
 _EXTRACT_JS = r"""
 () => {
@@ -71,7 +76,8 @@ _HEADER_SELS = [
 
 def is_self(name: str) -> bool:
     toks = set((name or "").lower().split())
-    return bool(toks) and toks <= SELF_TOKENS
+    me = _self_tokens()
+    return bool(toks) and bool(me) and toks <= me
 
 
 def parse_heading_date(label: str | None, today: date | None = None) -> str:
@@ -310,16 +316,29 @@ def _first(name: str) -> str:
 
 
 def _email() -> str:
-    try:
-        from apply_bot.config import load_profile
-        return (load_profile().email or "").strip()
-    except Exception:
-        return ""
+    profile = try_load_profile()
+    return (profile.email or "").strip() if profile else ""
+
+
+def _pitch(profile: Profile | None = None) -> str:
+    me = profile or try_load_profile() or Profile()
+    year = me.graduation_year or me.batch or ""
+    status = f"final-year {year} B.Tech student" if me.still_studying() else f"{year} B.Tech grad"
+    bits = [f"I'm a {status} focused on {me.skill_hook()}"]
+    if me.current_role and me.current_company:
+        bits.append(f"currently {me.current_role} at {me.current_company}")
+    line = ", ".join(bits) + "."
+    if me.proof_points:
+        line += f" {me.proof_points[0].rstrip('.')}."
+    if me.portfolio:
+        line += f" Portfolio: {me.portfolio}."
+    return line
 
 
 def build_draft(category: str, name: str, company: str, jobs: list[dict[str, str]]) -> str:
     first = _first(name)
     co = company or "your team"
+    pitch = _pitch()
     if category in {"asks_for_jd", "asks_for_resume", "ask_to_apply_first"} and jobs:
         noun = "role" if len(jobs[:2]) == 1 else "roles"
         lines = [f"Hi {first}, following up as promised! Here's the {co} {noun} I'd love a referral for:"]
@@ -327,11 +346,7 @@ def build_draft(category: str, name: str, company: str, jobs: list[dict[str, str
             jid = f" (Job ID: {j['job_id']})" if j.get("job_id") else ""
             loc = f", {j['location']}" if j.get("location") else ""
             lines.append(f"- {j['title']}{loc}{jid}: {j['url']}")
-        lines.append(
-            "I'm a 2026 grad working on backend and AI/ML (Python, FastAPI, RAG, AI agents), "
-            "ex-Software & ML Engineer Intern at LogiXair, with 3 IEEE papers. Resume attached; "
-            f"portfolio: {PORTFOLIO}."
-        )
+        lines.append(f"{pitch} Resume attached.")
         em = _email()
         if em:
             lines.append(f"My email for the referral: {em}. Thank you so much!")
@@ -340,9 +355,8 @@ def build_draft(category: str, name: str, company: str, jobs: list[dict[str, str
         return "\n".join(lines)
     if category == "asks_for_resume":
         return (
-            f"Hi {first}, thank you! I've attached my resume here. I'm a 2026 grad focused on backend "
-            "and AI/ML (Python, FastAPI, RAG, AI agents), ex-Software & ML Engineer Intern at LogiXair, "
-            f"with 3 IEEE papers. Portfolio: {PORTFOLIO}. Happy to share anything else you need!"
+            f"Hi {first}, thank you! I've attached my resume here. {pitch} "
+            "Happy to share anything else you need!"
         )
     if category == "referred_applied":
         return f"Thank you so much, {first}! Really appreciate the referral. I'll keep you posted on how it goes."

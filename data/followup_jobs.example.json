@@ -1,12 +1,10 @@
-[
-  {
-    "company": "ExampleCorp",
-    "role_title": "AI / ML Engineer (Early Career)",
-    "job_id": "REQ-101",
-    "job_url": "https://example.com/careers/req-101",
-    "location": "Bengaluru / Remote",
-    "experience": "0-2 years",
-    "summary": "Building generative AI pipelines, LLM fine-tuning, and Python backend services."
-  }
-]
-
+{
+  "examplecorp": [
+    {
+      "title": "SDE Intern",
+      "job_id": "REQ-101",
+      "url": "https://example.com/careers/req-101",
+      "location": "Bengaluru / Remote"
+    }
+  ]
+}

@@ -10,12 +10,10 @@ from urllib.parse import urlparse, urlunparse
 
 from playwright.sync_api import Page
 
-from apply_bot.config import Settings, load_profile
+from apply_bot.config import Profile, Settings, load_profile, try_load_profile
 from apply_bot.linkedin.scraper import get_today_count, increment_today_count
 
-DEFAULT_RESUME_DRIVE = (
-    "https://drive.google.com/file/d/1szaTsvCPrrfmrOhcwGkOS04ByY4INcHo/view?usp=drive_link"
-)
+DEFAULT_RESUME_DRIVE = ""
 
 
 def normalize_profile_url(url: str) -> str:
@@ -92,22 +90,29 @@ def is_transient_nav_error(exc: BaseException) -> bool:
     )
     return any(n in s for n in needles)
 
-def build_referral_message(first_name: str, company: str | None = None) -> str:
-    """Short personalized referral ask. Max ~300 chars. Pure helper (no I/O)."""
+def build_referral_message(
+    first_name: str,
+    company: str | None = None,
+    profile: Profile | None = None,
+) -> str:
+    """Short personalized referral ask. Max ~300 chars."""
     name = (first_name or "there").strip() or "there"
+    me = profile or try_load_profile() or Profile()
+    my_first = me.first_name() if me.full_name else "a software engineer"
+    year = me.graduation_year or me.batch or ""
+    status = f"final-year {year} B.Tech student" if me.still_studying() else f"{year} B.Tech grad"
+    hook = me.skill_hook()
     company_clean = clean_company(company)
     if company_clean:
         msg = (
-            f"Hi {name}, hope you're well! I'm Sumanth, a 2026 B.Tech grad "
-            f"(backend + AI/ML: Python, FastAPI, LLM agents). I'm exploring "
-            f"full-time SDE / AI engineer roles - if {company_clean} has openings, "
+            f"Hi {name}, hope you're well! I'm {my_first}, a {status} "
+            f"({hook}). Exploring SDE / fullstack roles - if {company_clean} has openings, "
             f"would you be open to referring me? I've attached my resume. Thanks!"
         )
     else:
         msg = (
-            f"Hi {name}, hope you're well! I'm Sumanth, a 2026 B.Tech grad "
-            f"(backend + AI/ML: Python, FastAPI, LLM agents). I'm exploring "
-            f"full-time SDE / AI engineer roles - would you be open to referring me? "
+            f"Hi {name}, hope you're well! I'm {my_first}, a {status} "
+            f"({hook}). Exploring SDE / fullstack roles - would you be open to referring me? "
             f"I've attached my resume. Thanks!"
         )
     if len(msg) > 300:
@@ -160,13 +165,6 @@ def resolve_resume_path(settings: Settings) -> Path:
     for c in candidates:
         if c.exists():
             return c
-    # Last-chance copy from Downloads
-    downloads = Path(r"C:\Users\suman\Downloads\sumanth_ponugupati.pdf")
-    dest = settings.project_root / "data" / "resume.pdf"
-    if downloads.exists():
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(downloads.read_bytes())
-        return dest
     raise FileNotFoundError(f"resume.pdf missing; looked at {[str(c) for c in candidates]}")
 
 
@@ -844,11 +842,13 @@ def check_replies(page: Page, settings: Settings) -> list[dict[str, Any]]:
 
 
 def draft_resume_reply(name: str, message: str) -> str:
+    me = try_load_profile() or Profile()
+    sign = me.first_name() if me.full_name else "Thanks"
     reply = (
         f"Hi {name.split()[0] if name else 'there'},\n\n"
         f"Thanks for your response! Here's my resume for your reference:\n"
         f"{resolve_drive_link()}\n\n"
         f"Let me know if you need any additional information. I'm available for immediate joining.\n\n"
-        f"Best regards,\nSumanth"
+        f"Best regards,\n{sign}"
     )
     return reply

@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from apply_bot.config import Profile, Settings
 from apply_bot.llm import complete_text, llm_enabled
 from apply_bot.models import ApplicationDraft, FilterResult, JobPost
@@ -13,7 +15,6 @@ from apply_bot.models import ApplicationDraft, FilterResult, JobPost
 class ProfileFacts:
     def __init__(self, facts_path: Path):
         with open(facts_path, "r", encoding="utf-8") as f:
-            import yaml
             data = yaml.safe_load(f)
 
         self.proof_points = data.get("proof_points", [])
@@ -71,7 +72,7 @@ STRICT RULES:
 - Add ONE sentence about the role or company ONLY if the JD supports it. Return the exact JD phrase used as jd_quote. If you can't find support, jd_quote is null and skip the sentence.
 - Mention the resume is attached.
 - End with a simple, low-pressure next step.
-- Subject format: "{job.role or 'Role'} | Sumanth Ponugupati"
+- Subject format: "{job.role or 'Role'} | {profile.full_name}"
 
 PROFILE FACTS (use only these):
 {proof_text}
@@ -146,7 +147,7 @@ def _validate_draft(
 
 def _hr_subject(profile: Profile, job: JobPost) -> str:
     role = (job.role or "Role").strip()
-    name = profile.full_name or "Sumanth Ponugupati"
+    name = profile.full_name or "Applicant"
     return f"Application for {role} | {name}"
 
 
@@ -173,19 +174,35 @@ def _form_answers(profile: Profile) -> dict[str, str]:
 def _build_hr_email(profile: Profile, job: JobPost) -> ApplicationDraft:
     role = job.role or "open role"
     company = job.company or "your company"
+    degree = profile.degree or "B.Tech"
+    branch = profile.branch or "Computer Science"
+    intro = (
+        f"I hold a {degree} degree in {branch}"
+        + (f" ({profile.college})" if profile.college else "")
+        + "."
+    )
+    current = ""
+    if profile.current_role and profile.current_company:
+        current = (
+            f"Currently, I am working as a {profile.current_role} at "
+            f"{profile.current_company}."
+        )
+    proof = profile.proof_points[0].rstrip(".") + "." if profile.proof_points else ""
+    hook = profile.skill_hook()
     body = f"""Hi Hiring Team,
 
 I am writing to apply for the {role} position at {company}.
 
-I hold a B.Tech degree in Electronics and Computer Engineering and have industry and research experience in software development, AI/ML, backend engineering, and building end-to-end technical solutions.
+{intro} I build with {hook}.
 
-Currently, I am working as a Trainee Engineer at omniXM, where I contribute to production systems, application development, and performance optimisation. I have also gained research experience at IIT Kharagpur and industry experience at LogiXair.
+{current} {proof}
 
 Please find my resume attached for your review. I would appreciate the opportunity to discuss my application further.
 
 Thank you for your time and consideration.
 
 {_hr_signature(profile)}"""
+    body = re.sub(r"\n{3,}", "\n\n", body)
     return ApplicationDraft(subject=_hr_subject(profile, job), body=body, form_answers=_form_answers(profile))
 
 

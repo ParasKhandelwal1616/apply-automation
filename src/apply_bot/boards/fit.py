@@ -59,6 +59,7 @@ CITY_ALIASES = {
     "mumbai": ("mumbai", "bombay"),
     "pune": ("pune",),
     "delhi": ("delhi", "new delhi", "delhi ncr", "ncr"),
+    "gwalior": ("gwalior",),
 }
 
 
@@ -176,7 +177,11 @@ def role_ok(text: str) -> bool:
 def common_skip(text: str, company: str | None, settings: Settings, *, title: str = "", source: str = "naukri") -> str | None:
     kind = non_full_time_type(title, text)
     if kind:
-        return f"not_full_time({kind})"
+        internish = "intern" in kind
+        if internish and settings.allow_interns:
+            pass
+        else:
+            return f"not_full_time({kind})"
     if is_consultancy(text, company):
         return "consultancy"
     if mentions_fee_bond_training(text):

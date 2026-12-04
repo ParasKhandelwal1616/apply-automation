@@ -37,7 +37,10 @@ def wellfound_note(profile: Profile, post: JobPost) -> str:
     company = (post.company or "").strip()
     greet = f"Hi {company} team" if company else "Hi team"
     company = company or "your team"
-    first = f"{greet}, I'm applying for the {role} role; I build Python/FastAPI backends and AI/ML systems, which matches what you need."
+    first = (
+        f"{greet}, I'm applying for the {role} role; I work with "
+        f"{profile.skill_hook(2)}, which matches what you need."
+    )
     metric = _metric(profile)
     second = f"Recently, {metric[0].lower() + metric[1:]}." if metric else ""
     detail = _company_detail(post)

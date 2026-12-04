@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,7 @@ class Settings(BaseModel):
     auto_submit_forms: bool = True
     auto_submit_careers: bool = True
     auto_submit_boards: bool = True
+    allow_interns: bool = False
     board_search_limit: int = 8
     board_poll_interval_seconds: int = 1800
     min_ctc_lpa: float = 6.0
@@ -81,7 +83,7 @@ class Settings(BaseModel):
          "genai engineer", "engineer"],
     ])
     board_title_excludes: list[str] = Field(default_factory=lambda: [
-        "intern", "internship", "senior", "sr", "sr.", "lead", "principal", "staff", "manager", "architect", "head",
+        "senior", "sr", "sr.", "lead", "principal", "staff", "manager", "architect", "head",
         "director", "java", ".net", "php", "android", "ios", "sales", "qa", "tester", "test engineer", "support"])
     min_salary_usd: float = 7000.0
     min_monthly_inr: float = 40000.0
@@ -158,9 +160,30 @@ class Profile(BaseModel):
     tenth: str = ""
     twelfth: str = ""
     current_ctc: str = ""
-    expected_ctc: str = "8 LPA"
+    expected_ctc: str = "Open"
     current_stipend: str = ""
     naukri_headline: str = ""
+    three_words: str = ""
+
+    def first_name(self) -> str:
+        parts = [p for p in (self.full_name or "").split() if p]
+        return parts[0] if parts else "there"
+
+    def still_studying(self) -> bool:
+        raw = str(self.graduation_year or self.batch or "").strip()
+        year = None
+        for token in raw.replace("-", " ").replace("/", " ").split():
+            if token.isdigit() and len(token) == 4:
+                year = int(token)
+                break
+        if year is None:
+            return True
+        today = date.today()
+        return year > today.year or (year == today.year and today.month < 7)
+
+    def skill_hook(self, limit: int = 3) -> str:
+        skills = [str(s).strip() for s in self.skills if str(s).strip()]
+        return ", ".join(skills[:limit]) if skills else "software engineering"
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -212,3 +235,10 @@ def load_profile() -> Profile:
             "See config/profile.example.yaml."
         )
     return ensure_resume_copy(profile, root / "data")
+
+
+def try_load_profile() -> Profile | None:
+    try:
+        return load_profile()
+    except (FileNotFoundError, ValueError, OSError):
+        return None

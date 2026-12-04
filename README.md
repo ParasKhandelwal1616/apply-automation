@@ -136,7 +136,7 @@ Before getting started, ensure you have:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Sumanth3036/apply-automation.git
+git clone https://github.com/ParasKhandelwal1616/apply-automation.git
 cd apply-automation
 ```
 

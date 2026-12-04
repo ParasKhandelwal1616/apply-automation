@@ -32,6 +32,12 @@ def test_naukri_full_time_city_and_ctc():
 def test_skips_intern_and_low_ctc_and_wrong_city():
     settings = _settings()
     assert board_fit(_post(role="Python Intern", raw_text="Bengaluru 8 LPA python"), settings, source="naukri")[0] is False
+    intern_ok, intern_why = board_fit(
+        _post(role="SDE Intern", raw_text="Bengaluru python intern SDE software engineer stipend 25000/month"),
+        Settings(min_ctc_lpa=0, min_monthly_inr=15000, allow_interns=True, board_cities=["bengaluru"]),
+        source="naukri",
+    )
+    assert intern_ok, intern_why
     assert board_fit(
         _post(raw_text="Full time software engineer Bengaluru 3-4 LPA"),
         settings,

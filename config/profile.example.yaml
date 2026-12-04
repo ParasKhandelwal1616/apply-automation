@@ -5,43 +5,42 @@
 full_name: Your Name
 email: you@gmail.com
 phone: "+91 0000000000"
-batch: "2026"
+batch: "2027"
 college: "Your college, degree, years, CGPA"
-resume_path: "data/resume.pdf"
+resume_path: "/absolute/path/to/your_resume.pdf"
 resume_drive: "https://drive.google.com/file/d/YOUR_FILE_ID/view?usp=sharing"
 portfolio: "https://your-portfolio.example"
 linkedin: "https://linkedin.com/in/your-handle"
 github: "https://github.com/your-handle"
 skills:
-  - Python, FastAPI, REST APIs
-  - LLM agents, RAG, LangChain, LangGraph
-  - PyTorch, Machine Learning, scikit-learn
-  - Docker, Redis, RabbitMQ, SQL
+  - React and Next.js frontend
+  - Node.js, Express, TypeScript
+  - Python and FastAPI
 proof_points:
-  - "Shipped production RAG pipeline with evaluation benchmarks."
+  - "Project or internship: what you shipped (only real facts)."
 preferred_locations:
-  - Bengaluru
-  - Hyderabad
-  - Pune
-  - Chennai
   - Remote
-city: Bengaluru
-state: Karnataka
+  - India
+city: YourCity
+state: YourState
 country: India
 degree: B.Tech
-branch: Electronics and Computer Engineering
-cgpa: "8.5"
+branch: Computer Science and Engineering
+cgpa: "8.0"
 tenth: "90"
 twelfth: "90"
-graduation_year: "2026"
+graduation_year: "2027"
 current_company: ""
 current_role: ""
-available: 45 days
-notice_period: 45 days
+available: Immediate
+notice_period: Immediate
 experience_years: "0"
 current_ctc: "0"
 expected_ctc: "Open"
 current_stipend: ""
 languages: English, Hindi
+three_words: "Full-stack, product, builder"
+naukri_headline: ""
 notes: >
-  Early career engineer specializing in AI agents, LLM pipelines, and backend systems.
+  One or two sentences about you for email closings and LinkedIn DMs.
+  Only list skills and proof_points you actually have — the bot will not invent extras.

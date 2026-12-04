@@ -111,7 +111,12 @@ def fact_bank(profile: Profile, post: JobPost, draft: ApplicationDraft) -> dict[
         if job_stipend and job_stipend.isdigit() and 15000 <= int(job_stipend) <= 80000
         else "25000-40000/month"
     )
-    current_ctc = profile.current_ctc or "0"  # was: "3 LPA (₹25,000/month internship)"
+    current_ctc = profile.current_ctc or profile.current_stipend or "0"
+    studying = profile.still_studying()
+    intern_bits = []
+    if profile.current_role and profile.current_company:
+        intern_bits.append(f"Current: {profile.current_role} at {profile.current_company}.")
+    intern_bits.extend(profile.proof_points[:2])
     return {
         "name": profile.full_name,
         "email": profile.email,
@@ -139,41 +144,38 @@ def fact_bank(profile: Profile, post: JobPost, draft: ApplicationDraft) -> dict[
         "company": post.company or "",
         "stipend": expected_stipend,
         "expected_stipend": expected_stipend,
-        "expected_lpa": (profile.expected_ctc or "8 LPA"),
+        "expected_lpa": (profile.expected_ctc or "Open"),
         "preferred_location": ", ".join(profile.preferred_locations) or profile.city,
         "skills": ", ".join(profile.skills),
         "why": why,
-        "relocate": "Prefer Bengaluru, Hyderabad, or Chennai",
+        "relocate": "Yes",
         "remote": "Yes",
         "join_date": nearest_monday().strftime("%d/%m/%Y"),
         "join_date_iso": nearest_monday().isoformat(),
         "duration": "6 months",
         "source": "Telegram referral / SDE Premium Group",
         "premium_group": "SDE Premium Group",
-        "three_words": "Backend, AI, builder",
+        "three_words": profile.three_words or "Full-stack, product, builder",
         "python_rate": "4",
         "sql_rate": "3",
         "office_yes": "Yes",
-        "currently_studying": "No",
+        "currently_studying": "Yes" if studying else "No",
         "bond": "No",
         "wfh": "Yes",
-        "graduated": "Yes",
+        "graduated": "No" if studying else "Yes",
         "blogs": "No",
         "tenth": profile.tenth,
         "twelfth": profile.twelfth,
         "leetcode": "NA",
         "job_id": _job_id_from_post(post),
         "other_stack": ", ".join(profile.skills[:4]) or "Python, FastAPI, React, Node.js",
-        "internship_exp": (
-            f"Full-time: none (2026 graduate). Current: {profile.current_role} at {profile.current_company}. "
-            "Internships: Research Intern (LLM & Data Agents) at IIT Kharagpur; Software & ML Engineer Intern at LogiXair (Honeywell affiliation)."
-        ),
+        "internship_exp": " ".join(intern_bits) or f"{profile.current_role} {profile.current_company}".strip(),
         "current_ctc": current_ctc,
         "best_project": next(
             (p for p in profile.proof_points if p),
             "",
         ),
-        "two_techs": "Python/FastAPI (backend and AI/ML) and React/Node.js",
+        "two_techs": profile.skill_hook(2) or "React/Next.js and Node.js/Python",
         "primary_language": "Python",
         "autonomy": "4",
         "hpc": "0",
@@ -420,7 +422,22 @@ def answer_for_question(question: str, facts: dict[str, str]) -> str:
             return facts.get("python_rate") or "4"
         if "sql" in q:
             return facts.get("sql_rate") or "3"
-    if any(city in q for city in ("bangalore", "bengaluru", "hyderabad", "chennai")):
+    if any(
+        city in q
+        for city in (
+            "bangalore",
+            "bengaluru",
+            "hyderabad",
+            "chennai",
+            "noida",
+            "gurgaon",
+            "gurugram",
+            "delhi",
+            "pune",
+            "mumbai",
+            "gwalior",
+        )
+    ):
         if any(w in q for w in ("in-office", "in office", "office", "willing", "available", "work from", "relocate", "5 day", "2 month")):
             return "Yes"
     if "currently based" in q or "where are you based" in q:
@@ -470,9 +487,9 @@ def answer_for_question(question: str, facts: dict[str, str]) -> str:
     if any(w in q for w in ("shipped to production", "which of these have you", "which internship technologies", "which tools")):
         return facts.get("skills") or ""
     if "currently studying" in q or q.startswith("graduated"):
-        return "Yes" if "graduated" in q else "No"
+        return facts.get("graduated") if "graduated" in q else facts.get("currently_studying")
     if "pursuing" in q:
-        return "No"
+        return facts.get("currently_studying") or "Yes"
     if "bond" in q or "service agreement" in q:
         return "No"
     if any(w in q for w in ("work from home", "wfh", "remote work", "hybrid")):
@@ -482,7 +499,7 @@ def answer_for_question(question: str, facts: dict[str, str]) -> str:
     if any(w in q for w in ("leetcode", "leet code", "codechef", "codeforces", "hackerrank")):
         return facts.get("leetcode") or ""
     if "willing to work from" in q:
-        return facts.get("relocate") or "Prefer Bengaluru, Hyderabad, or Chennai"
+        return "Yes"
     if "work from our" in q or "able to work from" in q:
         return "Yes"
     if any(w in q for w in ("proud of", "proud work", "work that you have done", "definitely check")):
